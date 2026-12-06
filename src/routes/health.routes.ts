@@ -1,4 +1,3 @@
-
 import type { FastifyPluginAsync } from "fastify";
 import { prisma } from "../lib/prisma.js";
 
@@ -15,8 +14,16 @@ const healthRoutes: FastifyPluginAsync = async (fastify) => {
           database: "connected"
         }
       });
-    } catch {
-      request.log.error("Database health check failed");
+    } catch (error) {
+      request.log.error(
+        {
+          errorName:
+            error instanceof Error
+              ? error.name
+              : "UnknownError"
+        },
+        "Database health check failed"
+      );
 
       return reply.status(503).send({
         success: false,

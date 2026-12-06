@@ -1,4 +1,3 @@
-
 import Fastify from "fastify";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -18,7 +17,6 @@ export function buildApp() {
         "res.headers.set-cookie"
       ]
     },
-
     bodyLimit: 1024 * 1024,
     trustProxy: false
   });
@@ -60,32 +58,40 @@ export function buildApp() {
   });
 
   // Global error handler
-    app.setErrorHandler((error, request, reply) => {
-        const candidateStatusCode =
-            typeof error === "object" &&
-            error !== null &&
-            "statusCode" in error &&
-            typeof error.statusCode === "number"
-            ? error.statusCode
-            : 500;
+  app.setErrorHandler((error, request, reply) => {
+    const candidateStatusCode =
+      typeof error === "object" &&
+      error !== null &&
+      "statusCode" in error &&
+      typeof error.statusCode === "number"
+        ? error.statusCode
+        : 500;
 
-        const statusCode =
-            candidateStatusCode >= 400 && candidateStatusCode < 500
-            ? candidateStatusCode
-            : 500;
+    const statusCode =
+      candidateStatusCode >= 400 && candidateStatusCode < 500
+        ? candidateStatusCode
+        : 500;
 
-        if (statusCode >= 500) {
-            request.log.error({ err: error }, "Internal server error");
-        }
+    if (statusCode >= 500) {
+      request.log.error(
+        {
+          errorName:
+            error instanceof Error
+              ? error.name
+              : "UnknownError"
+        },
+        "Internal server error"
+      );
+    }
 
-        return reply.status(statusCode).send({
-            success: false,
-            message:
-            statusCode === 500
-                ? "Internal server error"
-                : "Request could not be processed"
-        });
+    return reply.status(statusCode).send({
+      success: false,
+      message:
+        statusCode === 500
+          ? "Internal server error"
+          : "Request could not be processed"
     });
+  });
 
   // Database lifecycle
   app.addHook("onClose", async () => {

@@ -22,10 +22,43 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string()
     .default("")
     .transform((value) =>
-      value
+        value
         .split(",")
         .map((origin) => origin.trim())
         .filter(Boolean)
+    )
+    .superRefine((origins, ctx) => {
+        origins.forEach((origin, index) => {
+        try {
+            const url = new URL(origin);
+
+            const isValidOrigin =
+            ["http:", "https:"].includes(url.protocol) &&
+            url.hostname.length > 0 &&
+            !url.username &&
+            !url.password &&
+            (url.pathname === "/" || url.pathname === "") &&
+            !url.search &&
+            !url.hash;
+
+            if (!isValidOrigin) {
+            ctx.addIssue({
+                code: "custom",
+                path: [index],
+                message: `Invalid CORS origin: ${origin}`
+            });
+            }
+        } catch {
+            ctx.addIssue({
+            code: "custom",
+            path: [index],
+            message: `Invalid CORS origin: ${origin}`
+            });
+        }
+        });
+    })
+    .transform((origins) =>
+        origins.map((origin) => new URL(origin).origin)
     )
 });
 

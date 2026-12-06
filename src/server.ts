@@ -1,4 +1,3 @@
-
 import { env } from "./config/env.js";
 import { buildApp } from "./app.js";
 
@@ -14,8 +13,16 @@ async function startServer(): Promise<void> {
     app.log.info(
       `Backend Jastip running at http://${env.HOST}:${env.PORT}`
     );
-  } catch {
-    app.log.error("Failed to start Backend Jastip");
+  } catch (error) {
+    app.log.error(
+      {
+        errorName:
+          error instanceof Error
+            ? error.name
+            : "UnknownError"
+      },
+      "Failed to start Backend Jastip"
+    );
 
     await app.close().catch(() => undefined);
 
@@ -28,9 +35,19 @@ async function shutdown(signal: string): Promise<void> {
 
   try {
     await app.close();
+
     app.log.info("Server shutdown completed");
-  } catch {
-    app.log.error("Server shutdown failed");
+  } catch (error) {
+    app.log.error(
+      {
+        errorName:
+          error instanceof Error
+            ? error.name
+            : "UnknownError"
+      },
+      "Server shutdown failed"
+    );
+
     process.exitCode = 1;
   }
 }
